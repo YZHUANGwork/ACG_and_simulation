@@ -350,6 +350,8 @@ def average_grid_to_hex_scene(grid_hex_rc, hex_rc_arr, values, base_hex_colors,
     blend_weight = (alpha * a if weight_by_value else np.full_like(a, alpha))[:, None]
     blended = (1 - blend_weight) * base_hex_colors[hex_positions] + blend_weight * color
     return hex_positions, blended
+
+
 def average_grid_to_hex_animation(grid_hex_rc, hex_rc_arr, frames, base_hex_colors, colors, alpha, vmax=None):
     """Precompute everything needed to animate a physical-grid quantity
     (e.g. temperature) onto a hex grid as a blended color, for every frame.
@@ -437,7 +439,7 @@ def select_mask(sub_coord, total_coord):
     return mask
 
 
-def random_walks(start, n_walks, hex_rc_arr, down_weight=1, left_weight=1, right_weight=1, up_weight=1, seed=None):
+def random_walks(start, n_walks, hex_rc_arr, down_weight=1, left_weight=1, right_weight=1, up_weight=1, seed=None, max_steps=None):
 
     valid_cells = {tuple(rc) for rc in hex_rc_arr}
 
@@ -446,12 +448,12 @@ def random_walks(start, n_walks, hex_rc_arr, down_weight=1, left_weight=1, right
         row_i, col_i = start_row_i, start_col_i
         visited = set()
 
-        while True:
+        while max_steps is None or len(path) < max_steps:
             path.append((row_i, col_i))
             visited.add((row_i, col_i))
 
             nbrs = hex_neighbours(row_i, col_i)
-            weighted = []
+            cand, wts = [], []
             for nr, nc in nbrs:
                 if (nr, nc) in visited or (nr, nc) not in valid_cells:
                     continue
@@ -463,12 +465,20 @@ def random_walks(start, n_walks, hex_rc_arr, down_weight=1, left_weight=1, right
                     w = left_weight
                 else:
                     w = right_weight
-                weighted.extend([(nr, nc)] * w)
+                cand.append((nr, nc))
+                wts.append(w)
 
-            if not weighted:
+            if not cand:
                 break
 
-            row_i, col_i = weighted[rng.integers(len(weighted))]
+            wts = np.asarray(wts, dtype=float)
+            total = wts.sum()
+            if total <= 0.0:
+                probs = np.full(len(cand), 1.0 / len(cand))   # fall back to uniform
+            else:
+                probs = wts / total
+            idx = rng.choice(len(cand), p=probs)
+            row_i, col_i = cand[idx]
 
         return path
 

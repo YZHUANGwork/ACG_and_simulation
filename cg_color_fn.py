@@ -177,7 +177,7 @@ def color_row_gradient(arr, color_i, color_f, hex_rc_arr, hex_colors, sort = 'ro
 '''
 def color_hex_gradient(arr, color_i, color_f, hex_rc_arr, hex_colors, center, n_layers,
                         sigma_color=0.03, end_weight=0.2, period=None, mode='sigmoid',
-                        start_n=0, end_n=None):
+                        start_n=0, end_n=None, input_boundary=True):
     """
     mode='sigmoid' (default, unchanged behavior) / mode='linear' -- same two
     modes as color_row_gradient, applied per hex ring instead of per row.
@@ -191,17 +191,27 @@ def color_hex_gradient(arr, color_i, color_f, hex_rc_arr, hex_colors, center, n_
     if end_n is None:
         end_n = n_layers
  
-    frontiers = []
-    for n in range(start_n, end_n + 1):
-        if n == 0:
-            ring = [center] if center in arr else []
-        else:
+    
+    if input_boundary:
+        frontiers = []
+        for n in range(start_n, end_n + 1):
+            if n == 0:
+                ring = [center] if center in arr else []
+            else:
+                _, frontier = cg.hex_neighbours_n(row, col, n=n, return_frontier=True)
+                ring = [h for h in frontier if h in arr]
+            if not ring and n > start_n:
+                break
+            frontiers.append(ring)
+    else:
+        frontiers = [[center]]
+        for n in range(1, n_layers + 1):
             _, frontier = cg.hex_neighbours_n(row, col, n=n, return_frontier=True)
             ring = [h for h in frontier if h in arr]
-        if not ring and n > start_n:
-            break
-        frontiers.append(ring)
- 
+            if not ring:
+                break
+            frontiers.append(ring)
+            
     n_steps = len(frontiers)
  
     if mode == 'sigmoid':
@@ -323,6 +333,15 @@ def stripe_color_at(col_i, STRIPE_WIDTH=1, STRIPE_PALETTE=[np.array([0.9, 0.9, 0
     stripe_idx = (col_i // STRIPE_WIDTH) % len(STRIPE_PALETTE)
     return np.array(STRIPE_PALETTE[stripe_idx])
 
+def color_stripe(hex_rc_arr, STRIPE_WIDTH=1, STRIPE_PALETTE=[np.array([0.9, 0.9, 0.9]), hex_to_rgb("#3b6632"),], sort='col'):
+    #work for both col and row
+    stripe_target_colors = np.zeros((len(hex_rc_arr), 3))
+    for i, (row_i, col_i) in enumerate(hex_rc_arr):
+        idx_val = col_i if sort == 'col' else row_i
+        stripe_idx = (idx_val // STRIPE_WIDTH) % len(STRIPE_PALETTE)
+        stripe_target_colors[i] = STRIPE_PALETTE[stripe_idx]
+    return stripe_target_colors
+'''
 def color_stripe(hex_rc_arr, STRIPE_WIDTH = 1 ,STRIPE_PALETTE = [np.array([0.9, 0.9, 0.9]),hex_to_rgb("#3b6632"),]):
     #STRIPE_WIDTH = 1            
     #STRIPE_PALETTE = [
@@ -336,7 +355,7 @@ def color_stripe(hex_rc_arr, STRIPE_WIDTH = 1 ,STRIPE_PALETTE = [np.array([0.9, 
         stripe_target_colors[i] = STRIPE_PALETTE[stripe_idx]
     return stripe_target_colors
 
-'''
+
 def color_hex_gradient(arr, color_i, color_f, hex_rc_arr, hex_colors, center, n_layers, sigma_color=0.03, end_weight=0.2, period=None):
     Y = np.array([[1.0], [0.0]])
     row, col = center
