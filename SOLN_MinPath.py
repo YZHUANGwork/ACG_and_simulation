@@ -11,9 +11,10 @@ class MinimumPathFixedEndpoints:
     functional derivative
         J[y] = itgl_{x1}^{x2} F(x, y, y', y'', .... y^(n)) dx ,   y(x1)=y1, y(x2)=y2
         
-        #purpose find stationary y for J[y] between x1, x2, 
+        #purpose find stationary y(x) for J[y] between x1, x2, 
         same gut as finding local minimum dy(x)/dx = 0,
-        #taking derivative and set to 0, ∂J[y]/∂y(x) = 0
+        #taking derivative and set to 0, δJ[y]/δy(x) = 0 
+        #change symbol from ∂ to δ, bc ∂ definition is ∂F/∂y = lim_{h→0} [F(x, y+h, y') − F(x, y, y')] / h
         
         F(x, y, y'), ε small const, δy(x) = εη(x), δy'(x) = εη'(x)
         fix endpoint means η(x1) = 0 η(x2) = 0
