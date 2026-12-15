@@ -303,38 +303,45 @@ def fn2grid(X, Y, DOMAIN_W_SCALE ,DOMAIN_H_SCALE, PIVOT_ROW, PIVOT_COL, PIVOT_RO
     else:
         return grid_hex_rc
 
+def average_to_hex(grid_hex_rc, hex_rc_arr, values):
+    """Same averaging process as average_grid_to_hex_scene (bincount
+    sum/count per hex) -- simpler: no colormap, no vmin/vmax, no blending.
+    Returns hex_positions (indices into hex_rc_arr that got >=1 sample) and
+    avg_val (same length: each of those hex's averaged value)."""
+    rc_to_idx_ = {rc: i for i, rc in enumerate(hex_rc_arr)}
+    hex_idx_per_point = np.array([rc_to_idx_.get(rc, -1) for rc in grid_hex_rc])
+    valid = hex_idx_per_point >= 0
+    hex_idx_valid = hex_idx_per_point[valid]
+
+    n_hex = len(hex_rc_arr)
+    counts = np.bincount(hex_idx_valid, minlength=n_hex)
+    sums = np.bincount(hex_idx_valid, weights=np.asarray(values)[valid], minlength=n_hex)
+    hex_positions = np.unique(hex_idx_valid)
+    avg_val = sums[hex_positions] / counts[hex_positions]
+    return hex_positions, avg_val
+
 
 def average_grid_to_hex_scene(grid_hex_rc, hex_rc_arr, values, base_hex_colors,
-                         colors, alpha, vmin=None, vmax=None, weight_by_value=True):
-    """Same idea as the animation version, minus the frame dimension:
-    bin every physical sample point into its hex cell, average the
-    `values` that land in each one, map that average through a
-    breakpoint color ramp, and blend over `base_hex_colors`.
-    `colors` is [(position, hex_color), ...], linearly interpolated.
- 
-    weight_by_value=True  (original behavior): blend_weight = alpha * a,
-        so low values fade back toward base_hex_colors -- right for an
-        intensity overlay (e.g. temperature on a map: no signal = base
-        map shows through).
-    weight_by_value=False: blend_weight = alpha, constant -- right for
-        an opaque fill like a terrain colormap, where a LOW value
-        still means a fully-painted color (dark pine, not "no color").
- 
-    Returns (hex_positions, blended_colors) -- apply with
-    hex_colors[hex_positions] = blended_colors.
+                         colors, alpha, vmin=None, vmax=None, weight_by_value=True, alpha_mode="scalar"):
+    """...same docstring, plus:
+
+    alpha can also be a breakpoint list [(position, alpha_value), ...],
+    interpolated across `a` the same way `colors` is -- so opacity itself
+    can vary along the ramp (e.g. 0.1 near the low end, 1.0 near the high
+    end) instead of being one constant number.
     """
     rc_to_idx_ = {rc: i for i, rc in enumerate(hex_rc_arr)}
     hex_idx_per_point = np.array([rc_to_idx_.get(rc, -1) for rc in grid_hex_rc])
     valid = hex_idx_per_point >= 0
     hex_idx_valid = hex_idx_per_point[valid]
     vals_valid = np.asarray(values)[valid]
- 
+
     n_hex = len(hex_rc_arr)
     counts = np.bincount(hex_idx_valid, minlength=n_hex)
     sums = np.bincount(hex_idx_valid, weights=vals_valid, minlength=n_hex)
     hex_positions = np.unique(hex_idx_valid)
     avg_val = sums[hex_positions] / counts[hex_positions]
- 
+
     if vmin is None:
         vmin = avg_val.min()
     if vmax is None:
@@ -342,82 +349,25 @@ def average_grid_to_hex_scene(grid_hex_rc, hex_rc_arr, values, base_hex_colors,
     span = vmax - vmin
     span = span if span > 0 else 1.0
     a = np.clip((avg_val - vmin) / span, 0.0, 1.0)
- 
+
     breakpoints = np.array([p for p, c in colors])
     rgb_list = np.array([cgc.hex_to_rgb(c) for p, c in colors])
     color = np.stack([np.interp(a, breakpoints, rgb_list[:, ch]) for ch in range(3)], axis=-1)
- 
-    blend_weight = (alpha * a if weight_by_value else np.full_like(a, alpha))[:, None]
+
+    if alpha_mode=="contour":
+        if np.isscalar(alpha):
+            alpha_a = alpha
+        else:
+            alpha_breakpoints = np.array([p for p, v in alpha])
+            alpha_values = np.array([v for p, v in alpha])
+            alpha_a = np.interp(a, alpha_breakpoints, alpha_values)
+    else:
+        # NEW: alpha can be a scalar (unchanged) or a breakpoint ramp like colors
+        alpha_a = np.full_like(a, alpha, dtype=float)
+   
+    blend_weight = (alpha_a * a if weight_by_value else alpha_a)[:, None]
     blended = (1 - blend_weight) * base_hex_colors[hex_positions] + blend_weight * color
     return hex_positions, blended
-
-
-def average_grid_to_hex_animation(grid_hex_rc, hex_rc_arr, frames, base_hex_colors, colors, alpha, vmax=None):
-    """Precompute everything needed to animate a physical-grid quantity
-    (e.g. temperature) onto a hex grid as a blended color, for every frame.
- 
-    `colors` is a plain list of (position, hex_color) pairs, e.g.
-    [(0.0, '#ffffff'), (0.8, '#aaddff'), (1.0, '#00e8ff')], linearly
-    interpolated at each pair's own position -- no colormap object needed.
- 
-    Returns
-    -------
-    hex_positions       : the hex_rc_arr indices actually touched by grid_hex_rc
-    blended_all_frames  : shape (len(frames), len(hex_positions), 3) --
-                           used directly in update() as:
-                           current_hex_colors[hex_positions] = blended_all_frames[frame_idx]
-    """
-    rc_to_idx = {rc: i for i, rc in enumerate(hex_rc_arr)}
- 
-    # which hex_rc_arr index each physical grid point belongs to (-1 if it's
-    # not one of the tracked hex cells), and how many physical points land
-    # on each hex cell (the averaging denominator, fixed for the whole
-    # animation since it doesn't depend on any single frame's data)
-    hex_idx_per_point = np.array([rc_to_idx.get(rc, -1) for rc in grid_hex_rc])
-    valid_point = hex_idx_per_point >= 0
-    hex_idx_valid = hex_idx_per_point[valid_point]
- 
-    n_hex = len(hex_rc_arr)
-    point_counts_per_hex = np.bincount(hex_idx_valid, minlength=n_hex)
-    hex_positions = np.unique(hex_idx_valid)
- 
-    # frames is known in full ahead of time, so the per-hex average value
-    # for EVERY frame can be precomputed here -- update() then just looks
-    # up a row, no work happens during playback
-    frames_arr = np.asarray(frames).reshape(len(frames), -1)   # flatten any extra spatial dims (e.g. 2D solves) to match grid_hex_rc's own flat length
-    agg = np.zeros((n_hex, len(hex_idx_valid)))   # agg[h, p] = 1 if point p belongs to hex h
-    agg[hex_idx_valid, np.arange(len(hex_idx_valid))] = 1
-    safe_counts = np.where(point_counts_per_hex == 0, 1, point_counts_per_hex)
-    avg_val_all_frames = (frames_arr[:, valid_point] @ agg.T) / safe_counts   # one matrix multiply, all frames at once
- 
-    # color and the final blended result derive purely from avg_val_all_frames
-    # (already fully known) plus fixed constants -- precompute all the way
-    # through, for every frame. Clip is the only "normalization" needed since
-    # values are already physically bounded to [0,1] by construction (C0=1.0).
-    
-    
-    # scale by the data's own observed range BEFORE clipping -- raw values
-    # aren't assumed to already sit in [0,1] (e.g. a flame source with
-    # amplitude 6.0 would otherwise clip almost everything down near 0)
-    raw_vals = avg_val_all_frames[:, hex_positions]
-    if vmax is None:
-        vmax = raw_vals.max()
-    vmax = vmax if vmax > 0 else 1.0   # guard against an all-zero field
-    a_all_frames = np.clip(raw_vals / vmax, 0.0, 1.0)
-    
- 
-    breakpoints = np.array([p for p, c in colors])
-    rgb_list = np.array([cgc.hex_to_rgb(c) for p, c in colors])
-    color_all_frames = np.stack([np.interp(a_all_frames, breakpoints, rgb_list[:, ch]) for ch in range(3)], axis=-1)
- 
-    blend_weight_all_frames = (alpha * a_all_frames)[:, :, None]
- 
-    blended_all_frames = (
-        (1 - blend_weight_all_frames) * base_hex_colors[hex_positions][None, :, :]
-        + blend_weight_all_frames * color_all_frames
-    )
- 
-    return hex_positions, blended_all_frames
 
 
 

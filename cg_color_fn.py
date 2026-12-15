@@ -322,6 +322,13 @@ def keep_top_color(parts):
         out[k] = [[p for p in pts if tuple(p) not in seen], colors]
         seen.update(map(tuple, pts))
     return dict(reversed(out.items()))
+def add_alpha(color_def, alpha):
+    if isinstance(color_def[-1], str):
+        *colors, sort_info = color_def
+        new_sort_info = f"{sort_info} alpha={alpha}"
+        return colors + [new_sort_info]
+    else:
+        return list(color_def) + [f"alpha={alpha}"]
 
 def desaturate_matrix(colors, amount=0.5):
     L = np.array([[0.299, 0.587, 0.114]] * 3)   # rank-1 luminance matrix
