@@ -7,7 +7,7 @@ from matplotlib.patches import Polygon as MplPolygon
 from matplotlib.collections import PatchCollection, LineCollection
 from matplotlib.colors import LinearSegmentedColormap
 import cg_plot_fn as cg
-
+import itertools
 
 rng = np.random.default_rng(42)
 
@@ -25,7 +25,10 @@ def draw_triangle(start_row, start_col,  end_row, slope_left = '0.5', slope_righ
     return left_LINE, right_LINE, end_LINE, entire_region, [(start_row, start_col), end_left_vertex,  end_right_vertex]
 
 def draw_trapezoid(start_row, start_left_col, start_right_col, end_row, slope_left = '0.5', slope_right = '0.5', direction = 'lr',
-                  bend_left = 'left', bend_right = 'right'):
+                  bend_left = 'left', bend_right = 'right', 
+                   shift_gap_left = None, shift_amount_left = None, 
+                  shift_gap_right = None, shift_amount_right = None, 
+                  ):
     
     if direction == 'lr':
         left_line_dir = [True, False, False, False]
@@ -60,18 +63,41 @@ def draw_trapezoid(start_row, start_left_col, start_right_col, end_row, slope_le
                                           right_down=left_line_dir[1], 
                                           left_up=left_line_dir[2], 
                                           right_up=left_line_dir[3])
+    if slope_left == '0.5 shift':
+        left_LINE  = draw_slope_0p5_diagonal_shift(start_row, start_left_col, end_row, shift_gap_left, shift_amount=shift_amount_left, 
+                                                  left_down=left_line_dir[0], 
+                                                  right_down=left_line_dir[1], 
+                                                  left_up=left_line_dir[2], 
+                                                  right_up=left_line_dir[3])
+
+        
     if slope_left == '1.5':
         left_LINE  = draw_slope_1p5_diagonal(start_row, start_left_col, end_row, 
                                           left_down=left_line_dir[0], 
                                           right_down=left_line_dir[1], 
                                           left_up=left_line_dir[2], 
                                           right_up=left_line_dir[3])
+    if slope_left == '1.5 shift':
+        left_LINE  = draw_slope_1p5_diagonal_shift(start_row, start_left_col, end_row, shift_gap_left, shift_amount=shift_amount_left, 
+                                                  left_down=left_line_dir[0], 
+                                                  right_down=left_line_dir[1], 
+                                                  left_up=left_line_dir[2], 
+                                                  right_up=left_line_dir[3])
+
     if slope_left == '8/3':
         left_LINE  = draw_slope_8p3_diagonal(start_row, start_left_col, end_row, 
                                           left_down=left_line_dir[0], 
                                           right_down=left_line_dir[1], 
                                           left_up=left_line_dir[2], 
                                           right_up=left_line_dir[3])
+    if slope_left == '8/3 shift':
+        left_LINE  = draw_slope_8p3_diagonal(start_row, start_left_col, end_row, 
+                                          left_down=left_line_dir[0], 
+                                          right_down=left_line_dir[1], 
+                                          left_up=left_line_dir[2], 
+                                          right_up=left_line_dir[3], shift_amount=shift_amount_left)
+        
+         
     if slope_left == 'inf':
         #line_info = (start_row, (start_left_col, start_left_col)) 
         left_LINE  = verticle_line(start_row, start_left_col, end_row, bend  =bend_left)
@@ -82,20 +108,41 @@ def draw_trapezoid(start_row, start_left_col, start_right_col, end_row, slope_le
                                           right_down=right_line_dir[1] , 
                                           left_up=right_line_dir[2], 
                                           right_up=right_line_dir[3])
-    
+    if slope_right == '0.5 shift':
+        right_LINE  = draw_slope_0p5_diagonal_shift(start_row, start_right_col, end_row, shift_gap_right, shift_amount=shift_amount_right, 
+                                                  left_down=right_line_dir[0], 
+                                                  right_down=right_line_dir[1] , 
+                                                  left_up=right_line_dir[2], 
+                                                  right_up=right_line_dir[3])
+
     if slope_right == '1.5':
         right_LINE = draw_slope_1p5_diagonal(start_row, start_right_col, end_row, 
                                           left_down=right_line_dir[0], 
                                           right_down=right_line_dir[1] , 
                                           left_up=right_line_dir[2], 
                                           right_up=right_line_dir[3])
-    
+    if slope_right == '1.5 shift':
+        right_LINE  = draw_slope_1p5_diagonal_shift(start_row, start_right_col, end_row, shift_gap_right, shift_amount=shift_amount_right, 
+                                                  left_down=right_line_dir[0], 
+                                                  right_down=right_line_dir[1] , 
+                                                  left_up=right_line_dir[2], 
+                                                  right_up=right_line_dir[3])
+
     if slope_right == '8/3':
         right_LINE = draw_slope_8p3_diagonal(start_row, start_right_col, end_row, 
                                           left_down=right_line_dir[0], 
                                           right_down=right_line_dir[1] , 
                                           left_up=right_line_dir[2], 
                                           right_up=right_line_dir[3])
+        
+    if slope_right == '8/3 shift':
+        right_LINE  = draw_slope_8p3_diagonal(start_row, start_right_col, end_row, 
+                                          left_down=right_line_dir[0], 
+                                          right_down=right_line_dir[1] , 
+                                          left_up=right_line_dir[2], 
+                                          right_up=right_line_dir[3], shift_amount=shift_amount_right)
+         
+        
         
     if slope_right == 'inf':
         #line_info = (start_row, (start_right_col, start_right_col)) 
@@ -121,6 +168,7 @@ def draw_trapezoid(start_row, start_left_col, start_right_col, end_row, slope_le
                                                                         (start_row, start_right_col),
                                                                         end_left_vertex, 
                                                                         end_right_vertex]
+
 
 def horizontal_lines(lines_info):
     result = []
@@ -269,41 +317,365 @@ def draw_slope_0p5_diagonal(start_row, start_col, end_row, left_down=True, right
             if left_up:    result.append((row, start_col - (math.floor(rows_away/2) if is_odd else math.ceil(rows_away/2))))
             if right_up:   result.append((row, start_col + (math.ceil(rows_away/2) if is_odd else math.floor(rows_away/2))))
     return result
+
+def draw_connect_line(start_rc, end_rc, detail_info):
+    """Ordered list of (row, col) hex cells from start_rc to end_rc, one
+    cell per row as row steps from r1 to r2 (odd-row-shifted-right offset,
+    same convention as hex_neighbours/hex_center_pixel).
+    """
+    IMG_W, IMG_H, HEX_R, dx_hex_center, dy_hex_center = detail_info
+
+    x0, y0 = cg.hex_center_pixel(start_rc[0], start_rc[1], detail_info)
+    x1, y1 = cg.hex_center_pixel(end_rc[0], end_rc[1], detail_info)
+
+    dist_px = np.hypot(x1 - x0, y1 - y0)
+    step = min(dx_hex_center, dy_hex_center) / 4.0
+    n_samples = max(int(np.ceil(dist_px / step)), 1)
+
+    t = np.linspace(0.0, 1.0, n_samples + 1)
+    xs = x0 + t * (x1 - x0)
+    ys = y0 + t * (y1 - y0)
+
+    rows, cols = cg.pixel_to_nearest_hex(xs, ys, detail_info)
+    line_rc = [rc for rc, _ in itertools.groupby(zip(rows.tolist(), cols.tolist()))]
+    return line_rc
+
+
+def draw_divide(center_row, center_col,region_rc_arr, n_divide=6, start = 0, input_minmax_row  = None):
     
-def draw_body(start_center_row, start_center_col, n = 2, start = 'head'):
-    center_col = start_center_col
-    print(start)
-    if start == 'head':
+    if input_minmax_row ==None:
+        min_row = min(r for r,c in region_rc_arr)
+        max_row = max(r for r,c in region_rc_arr)
+    else:
+        [min_row, max_row] = input_minmax_row
+   
+    divide_6angle_dict = {'0':horizontal_lines([(center_row, (center_col, max(c for r,c in region_rc_arr)))]),
+                            '60':draw_slope_0p5_diagonal(center_row, center_col, min_row, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True),
+                             '120':draw_slope_0p5_diagonal(center_row, center_col, min_row, 
+                                     left_down=False, right_down=False, left_up=True, right_up=False),
+                             '180':horizontal_lines([(center_row, (min(c for r,c in region_rc_arr), center_col))]),
+                             '240':draw_slope_0p5_diagonal(center_row, center_col, max_row, 
+                                     left_down=True, right_down=False, left_up=False, right_up=False),
+                             '300':draw_slope_0p5_diagonal(center_row, center_col, max_row, 
+                                         left_down=False, right_down=True, left_up=False, right_up=False)
+                             
+                            }
+    if n_divide==6 and start == 0:
+        divide_angle_dict = divide_6angle_dict
         
-        head_center_row = start_center_row 
-        body_center_row = head_center_row+n+1+n+1
-        thigh_center_row = body_center_row+n+1+n+1
-    elif start == 'thigh':
-        thigh_center_row = start_center_row
-        body_center_row = thigh_center_row-(n+1+n+1)
-        head_center_row = body_center_row -(n+1+n+1)
-    elif start == 'body':
-        body_center_row = start_center_row
-        head_center_row = body_center_row -(n+1+n+1)
-        thigh_center_row = body_center_row+n+1+n+1
+    elif n_divide==6 and start == 30:   
+        divide_angle_dict = {
+            '30': draw_slope_1p5_diagonal(center_row, center_col, min_row, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_1p5_diagonal(center_row, center_col+1, min_row, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_1p5_diagonal(center_row, center_col-1, min_row, 
+                                             left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '90':verticle_line(center_row, center_col, min_row, bend = 'left'
+                )+verticle_line(center_row, center_col, min_row, bend = 'right'
+                ),
+            '150':draw_slope_1p5_diagonal(center_row, center_col, min_row, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col+1, min_row, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col-1, min_row, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '210':draw_slope_1p5_diagonal(center_row, center_col, max_row, 
+                                          left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col+1, max_row, 
+                                          left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col-1, max_row, 
+                                              left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '270':verticle_line(center_row, center_col, max_row, bend = 'left'
+                )+verticle_line(center_row, center_col, max_row, bend = 'right'
+                ),
+            '330':draw_slope_1p5_diagonal(center_row, center_col, max_row, 
+                                          left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col+1, max_row, 
+                                          left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col-1, max_row, 
+                                              left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+        }
+      
+    elif n_divide==12 and start == 0:
         
-    head = cg.hex_neighbours_n(head_center_row,center_col, n=n, keep_origin = True)
-    head_bottom_r = head_center_row+n
-    head_bottom_line_info = (max(r for r, c in head), 
-                             (min(c for r, c in head if r ==head_bottom_r), max(c for r, c in head if r ==head_bottom_r))
-                            )
-    neck = draw_block(head_bottom_line_info, head_bottom_line_info[0]+1)#+n-1)
-    neck_valid = [x for x in neck if x not in head]
+        divide_12angle_dict = {
+            '30': draw_slope_1p5_diagonal(center_row, center_col, min_row, 
+                                             left_down=False, right_down=False, left_up=False, right_up=True
+                 )+draw_slope_1p5_diagonal(center_row, center_col+1, min_row, 
+                                                    left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '90': verticle_line(center_row, center_col, min_row, bend = 'left'
+                )+verticle_line(center_row, center_col, min_row, bend = 'right'
+                ),
+            '150': draw_slope_1p5_diagonal(center_row, center_col, min_row, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                 )+draw_slope_1p5_diagonal(center_row, center_col-1, min_row, 
+                                                    left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '210': draw_slope_1p5_diagonal(center_row, center_col, max_row, 
+                                                left_down=True, right_down=False, left_up=False, right_up=False
+                )+ draw_slope_1p5_diagonal(center_row, center_col-1, max_row, 
+                                                    left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '270': verticle_line(center_row, center_col, max_row, bend = 'left'
+                )+ verticle_line(center_row, center_col,  max_row, bend = 'right'
+                ),
+            '330': draw_slope_1p5_diagonal(center_row, center_col,  max_row, 
+                                                left_down=False, right_down=True, left_up=False, right_up=False
+                )+ draw_slope_1p5_diagonal(center_row, center_col+1, max_row, 
+                                                    left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+                                               }
+        divide_angle_dict = {**divide_6angle_dict, **divide_12angle_dict}
     
     
-    body = cg.hex_neighbours_n(body_center_row,center_col, n=n, keep_origin = True)    
-    body_bottom_r = body_center_row+n
-    body_bottom_line_info = (max(r for r, c in body), 
-                             (min(c for r, c in body if r ==body_bottom_r), max(c for r, c in body if r ==body_bottom_r))
-                            )
-    pelvis = draw_block(body_bottom_line_info, body_bottom_line_info[0]+1)
-    pelvis_valid = [x for x in pelvis if x not in body]
+    elif n_divide==18 and start ==0:    
     
-    thigh = cg.hex_neighbours_n(thigh_center_row,center_col, n=n, keep_origin = True)    
-    
-    return head, neck_valid, body, pelvis_valid, thigh, [center_col, head_center_row, body_center_row, thigh_center_row]
+        divide_18angle_dict = {
+            '20': draw_slope_8p3_diagonal(center_row, center_col, min_row, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, min_row, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, min_row, 
+                                             left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '40': draw_slope_1p5_diagonal_shift(center_row, center_col, min_row, 4, shift_amount=-2, 
+                                                    left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '80':  draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 3, shift_amount=-1, 
+                                                   left_down=False, right_down=False, left_up=False, right_up=True),
+            '100': draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 3, shift_amount=-1, 
+                                               left_down=False, right_down=False, left_up=True, right_up=False),
+            '140': draw_slope_1p5_diagonal_shift(center_row, center_col, min_row, 4, shift_amount=-2, 
+                                                    left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '160':draw_slope_8p3_diagonal(center_row, center_col, min_row, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, min_row, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, min_row, 
+                                             left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '200':draw_slope_8p3_diagonal(center_row, center_col, max_row, 
+                                         left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, max_row, 
+                                         left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, max_row, 
+                                             left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '220': draw_slope_1p5_diagonal_shift(center_row, center_col, max_row, 4, shift_amount=-2, 
+                                                    left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '260': draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 3, shift_amount=-1, 
+                                               left_down=True, right_down=False, left_up=False, right_up=False),
+            '280': draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 3, shift_amount=-1, 
+                                               left_down=False, right_down=True, left_up=False, right_up=False),
+            '320': draw_slope_1p5_diagonal_shift(center_row, center_col, max_row, 4, shift_amount=-2, 
+                                                    left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+            '340':draw_slope_8p3_diagonal(center_row, center_col, max_row, 
+                                         left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col-1, max_row, 
+                                         left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col-2, max_row, 
+                                             left_down=False, right_down=True, left_up=False, right_up=False
+                )
+        }
+        divide_angle_dict = {**divide_6angle_dict, **divide_18angle_dict}
+        
+    elif n_divide==18 and start == 10:
+        divide_angle_dict = {
+            '10': draw_slope_8p3_diagonal(center_row, center_col, min_row, shift_amount=4, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, min_row, shift_amount=4, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, min_row, shift_amount=4, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_8p3_diagonal(center_row, center_col+3, min_row, shift_amount=4, 
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_8p3_diagonal(center_row, center_col+4, min_row, shift_amount=4, 
+                                             left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '30': draw_slope_1p5_diagonal(center_row, center_col, min_row, 
+                                                left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_1p5_diagonal(center_row, center_col+1, min_row, 
+                                                    left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '50':draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 4, shift_amount=1, 
+                                                   left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '70':draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 6, shift_amount=-1, 
+                                                       left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '90': verticle_line(center_row, center_col,  min_row, bend = 'left'
+                )+verticle_line(center_row, center_col, min_row, bend = 'right'
+                ),
+            '110':draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 6, shift_amount=-1, 
+                                                   left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '130':draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 4, shift_amount=1, 
+                                                   left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '150':draw_slope_1p5_diagonal(center_row, center_col, min_row, 
+                                                left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col-1, min_row, 
+                                                    left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '170':draw_slope_8p3_diagonal(center_row, center_col, min_row, shift_amount=4, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, min_row, shift_amount=4, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, min_row, shift_amount=4, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+3, min_row, shift_amount=4, 
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+4, min_row, shift_amount=4, 
+                                             left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '190':draw_slope_8p3_diagonal(center_row, center_col,   max_row, shift_amount=4, 
+                                         left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, max_row, shift_amount=4, 
+                                         left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, max_row, shift_amount=4, 
+                                         left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+3, max_row, shift_amount=4, 
+                                         left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+4, max_row, shift_amount=4, 
+                                         left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '210':draw_slope_1p5_diagonal(center_row, center_col, max_row, 
+                                                left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col-1, max_row, 
+                                                    left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '230':draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 4, shift_amount=1, 
+                                                   left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '250':draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 6, shift_amount=-1, 
+                                                   left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '270':verticle_line(center_row, center_col, max_row, bend = 'left'
+                )+verticle_line(center_row, center_col, max_row, bend = 'right'
+                ),
+            '290':draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 6, shift_amount=-1, 
+                                                   left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+            '310':draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 4, shift_amount=1, 
+                                                   left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+            '330':draw_slope_1p5_diagonal(center_row, center_col, max_row, 
+                                                left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col+1, max_row, 
+                                                    left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+            '350':draw_slope_8p3_diagonal(center_row, center_col, max_row, shift_amount=4, 
+                                         left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, max_row, shift_amount=4, 
+                                         left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, max_row, shift_amount=4, 
+                                         left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+3, max_row, shift_amount=4, 
+                                         left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+4, max_row, shift_amount=4, 
+                                             left_down=False, right_down=True, left_up=False, right_up=False
+                ), }
+
+    elif n_divide==24:
+        divide_angle24_dict = {
+            '15': draw_slope_8p3_diagonal(center_row, center_col, min_row, shift_amount=2,
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, min_row, shift_amount=2,
+                                         left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, min_row, shift_amount=2,
+                                             left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+        
+            '30': draw_slope_1p5_diagonal(center_row, center_col, min_row, 
+                                                left_down=False, right_down=False, left_up=False, right_up=True
+                )+draw_slope_1p5_diagonal(center_row, center_col-1, min_row, 
+                                                    left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '45': draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 3, shift_amount=1, 
+                                                   left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '75': draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 4, shift_amount=-1, 
+                                                       left_down=False, right_down=False, left_up=False, right_up=True
+                ),
+            '90': verticle_line(center_row, center_col, min_row, bend = 'left'
+                )+verticle_line(center_row, center_col, min_row, bend = 'right'
+                ),
+            
+            '105':draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 4, shift_amount=-1, 
+                                                   left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '135':draw_slope_0p5_diagonal_shift(center_row, center_col, min_row, 3, shift_amount=1, 
+                                                       left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '150': draw_slope_1p5_diagonal(center_row, center_col, min_row, 
+                                                left_down=False, right_down=False, left_up=True, right_up=False
+                )+ draw_slope_1p5_diagonal(center_row, center_col+1, min_row, 
+                                                    left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '165': draw_slope_8p3_diagonal(center_row, center_col, min_row, shift_amount=2,
+                                             left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col-1, min_row, shift_amount=2,
+                                         left_down=False, right_down=False, left_up=True, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col-2, min_row, shift_amount=2,
+                                             left_down=False, right_down=False, left_up=True, right_up=False
+                ),
+            '195': draw_slope_8p3_diagonal(center_row, center_col, max_row, shift_amount=2,
+                                             left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col-1, max_row, shift_amount=2,
+                                         left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col-2, max_row, shift_amount=2,
+                                             left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '210':draw_slope_1p5_diagonal(center_row, center_col, max_row, 
+                                                left_down=True, right_down=False, left_up=False, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col+1, max_row, 
+                                                    left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '225': draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 3, shift_amount=1, 
+                                                   left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '255': draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 4, shift_amount=-1, 
+                                                       left_down=True, right_down=False, left_up=False, right_up=False
+                ),
+            '270':verticle_line(center_row, center_col, max_row, bend = 'left'
+                )+verticle_line(center_row, center_col, max_row, bend = 'right'
+                ),
+            '285': draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 4, shift_amount=-1, 
+                                                       left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+            '315':draw_slope_0p5_diagonal_shift(center_row, center_col, max_row, 3, shift_amount=1, 
+                                                   left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+            '330':draw_slope_1p5_diagonal(center_row, center_col, max_row, 
+                                                left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_1p5_diagonal(center_row, center_col-1, max_row, 
+                                                    left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+            '345':draw_slope_8p3_diagonal(center_row, center_col, max_row, shift_amount=2,
+                                         left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+1, max_row, shift_amount=2,
+                                         left_down=False, right_down=True, left_up=False, right_up=False
+                )+draw_slope_8p3_diagonal(center_row, center_col+2, max_row, shift_amount=2,
+                                             left_down=False, right_down=True, left_up=False, right_up=False
+                ),
+        }
+        divide_angle_dict = {**divide_6angle_dict, **divide_angle24_dict}
+        
+        
+        
+    else:
+        print('n_divide unavailable, it needs to be 6,12,18,24 ')
+        divide_angle_dict = dict()
+        
+    divide = [x for v in divide_angle_dict.values() for x in v]
+    return divide, divide_angle_dict

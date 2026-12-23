@@ -388,6 +388,12 @@ def select_mask(sub_coord, total_coord):
     mask = np.array([tuple(rc) in sub_rcs for rc in total_coord])
     return mask
 
+def flip_wrtcol(flip_col, part):
+    return [(r, 2*flip_col - c - (1 if r % 2 == 1 else 0)) for r, c in part]
+
+def flip_wrtrow(flip_row, part):
+    return [(2*flip_row-r, c) for r, c in part]
+
 
 def random_walks(start, n_walks, hex_rc_arr, down_weight=1, left_weight=1, right_weight=1, up_weight=1, seed=None, max_steps=None):
 
