@@ -200,8 +200,8 @@ def color_hex_gradient(arr, color_i, color_f, hex_rc_arr, hex_colors, center, n_
             else:
                 _, frontier = cg.hex_neighbours_n(row, col, n=n, return_frontier=True)
                 ring = [h for h in frontier if h in arr]
-            if not ring and n > start_n:
-                break
+            #if not ring and n > start_n:
+            #    break
             frontiers.append(ring)
     else:
         frontiers = [[center]]
